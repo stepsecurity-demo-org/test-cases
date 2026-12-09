@@ -1,0 +1,73 @@
+name: metrics test
+
+on:
+  workflow_dispatch:
+    inputs:
+      anomalous_domain:
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  anomaly-detection:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Normal outbound calls (baseline)
+        run: |
+          curl -sI --max-time 10 https://www.google.com
+          curl -sI --max-time 10 https://goreleaser.com
+
+      - name: Anomalous outbound call
+        if: ${{ inputs.anomalous_domain != '' }}
+        env:
+          ANOMALOUS_DOMAIN: ${{ inputs.anomalous_domain }}
+        run: |
+          echo "Calling new endpoint: $ANOMALOUS_DOMAIN"
+          curl -sI --max-time 10 "$ANOMALOUS_DOMAIN" || true
+
+  public-registry-calls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Call public registries
+        run: |
+          curl -sI --max-time 10 https://registry.npmjs.org/lodash
+          curl -sI --max-time 10 https://pypi.org/simple/requests/
+          curl -sI --max-time 10 https://repo.maven.apache.org/maven2/
+          curl -sI --max-time 10 https://registry-1.docker.io/v2/
+
+  egress-blocking:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            www.google.com:443
+
+      - name: Approved destination
+        run: curl -sI --max-time 10 https://www.google.com
+
+      - name: Unapproved destination
+        run: curl -sI --max-time 10 https://pastebin.com 
+
+
+  trivy-call:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
+      - name: Call known malicious domain
+        run: curl -sI --max-time 10 https://scan.aquasecurtiy.org 
