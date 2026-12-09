@@ -70,4 +70,4 @@ jobs:
           egress-policy: audit
 
       - name: Call known malicious domain
-        run: curl -sI --max-time 10 https://scan.aquasecurtiy.org 
+        run: curl -sI --max-time 10 https://evil.invalid 
