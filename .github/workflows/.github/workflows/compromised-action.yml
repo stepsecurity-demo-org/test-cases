@@ -1,0 +1,33 @@
+name: run actions workflow
+
+on:
+  workflow_dispatch:
+
+jobs:
+  workflow-policy-block-compromised-action:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+        with:
+          egress-policy: audit
+
+      - name: Set up ubuntu-latest
+        run: echo "success"
+
+      # Actions to demonstrate inventory view. These do not execute 
+      - name: GitHub status check (inventory only)
+        if: false
+        uses: crazy-max/ghaction-github-status@v4
+
+      - name: Semver utils (inventory only)
+        if: false
+        uses: madhead/semver-utils@latest
+
+      - name: Setup Terraform (inventory only)
+        if: false
+        uses: hashicorp/setup-terraform@v3
+
+      # Block based on compromised action (using a dummy compromised action)
+      - name: Use a compromised action
+        uses: step-security/dummy-compromised-action@main
